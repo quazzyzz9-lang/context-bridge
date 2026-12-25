@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ro">
+    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ContextBridge</title>
+        <style>
+            :root{font-family:system-ui,sans-serif;color:#17253d;background:#eef3f9}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:28px}h1{margin:0 0 6px;font-size:2rem}h2{font-size:1.2rem;margin:0 0 12px}.muted{color:#45566f;line-height:1.5}.banner{background:#e3edfb;border-left:4px solid #2958a1;padding:12px 16px;border-radius:7px;margin:20px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:white;padding:22px;border:1px solid #d2ddea;border-radius:14px;box-shadow:0 8px 24px #253d5b12}label{display:block;font-weight:650;margin:14px 0 5px}input[type=text],textarea{width:100%;border:1px solid #a8b9cc;border-radius:8px;padding:10px;font:inherit;color:inherit}textarea{resize:vertical;min-height:76px}#preview{min-height:390px;font:14px/1.5 ui-monospace,monospace}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button,.file{border:0;border-radius:8px;padding:10px 14px;background:#2455a1;color:white;font:600 14px system-ui;cursor:pointer}.secondary,.file{background:#e3eaf3;color:#18385f}button:focus-visible,.file:focus-within,input:focus,textarea:focus{outline:3px solid #81aef2;outline-offset:2px}.file input{max-width:190px;display:block;margin-top:5px;font:12px system-ui}#status{min-height:1.5em;color:#245135;font-weight:600}@media(max-width:760px){.grid{grid-template-columns:1fr}main{padding:16px}}
+            </style></head>
+            <body><main>
+            <header><h1>ContextBridge</h1><p class="muted">O fișă portabilă pentru a relua lucrul într-o altă sesiune sau pe alt cont.</p></header>
+            <div class="banner">Completează sau cere asistentului să completeze câmpurile. Revizuiește fișa, apoi copiaz-o sau export-o. Aplicația nu citește automat conversațiile ori memoria Skydive și nu trimite date în rețea.</div>
+            <div class="grid"><section class="card" aria-labelledby="edit-title"><h2 id="edit-title">1. Construiește fișa</h2><p class="muted">Păstrează doar detaliile necesare. Nu introduce parole sau chei.</p>
+            <label for="project">Proiect / sesiune</label><input id="project" type="text" placeholder="De exemplu: proiectul meu">
+            <label for="goal">Scop</label><textarea id="goal" placeholder="Ce vrem să obținem?"></textarea>
+            <label for="done">Ce s-a făcut</label><textarea id="done" placeholder="Acțiuni și rezultate verificate"></textarea>
+            <label for="decisions">Decizii și constrângeri</label><textarea id="decisions" placeholder="Ce am decis? Ce trebuie respectat?"></textarea>
+            <label for="open">Ce rămâne neclar / blocat</label><textarea id="open" placeholder="Întrebări deschise, riscuri, lucruri neconfirmate"></textarea>
+            <label for="next">Următorii pași</label><textarea id="next" placeholder="Ce trebuie făcut în continuare?"></textarea>
+            <label for="refs">Fișiere și surse</label><textarea id="refs" placeholder="Căi, linkuri sau alte repere utile"></textarea>
+            <div class="actions"><button id="save" type="button">Salvează ciorna local</button><button id="clear" class="secondary" type="button">Șterge ciorna</button></div><p class="muted">Ciorna salvată rămâne în acest browser pe acest dispozitiv; nu se sincronizează. Exportă un fișier pentru portabilitate.</p></section>
+            <section class="card" aria-labelledby="preview-title"><h2 id="preview-title">2. Revizuiește și transferă</h2><p class="muted">Rezumatul este alcătuit din câmpurile tale, nu este generat automat. Verifică-l înainte de a-l trimite în alt cont.</p>
+            <label for="preview">Fișa pentru următoarea sesiune</label><textarea id="preview" readonly></textarea>
+            <div class="actions"><button id="copy" type="button">Copiază fișa</button><button id="markdown" class="secondary" type="button">Descarcă Markdown</button><button id="json" class="secondary" type="button">Exportă ciorna JSON</button><label class="file">Importă ciorna JSON<input id="import" type="file" accept=".json,application/json"></label></div>
+            <p id="status" role="status" aria-live="polite"></p><p class="muted">În noua sesiune, lipește fișa sau deschide fișierul Markdown și cere asistentului să continue de acolo. Căile pot diferi între dispozitive.</p></section></div></main>
+            <script>
+            "use strict";
+            const ids=["project","goal","done","decisions","open","next","refs"];
+            const labels={project:"Proiect / sesiune",goal:"Scop",done:"Ce s-a făcut",decisions:"Decizii și constrângeri",open:"Neclar / blocat",next:"Următorii pași",refs:"Fișiere și surse"};
+            const byId=id=>document.getElementById(id);
+            const draftKey="contextbridge-draft-v1";
+            function values(){return Object.fromEntries(ids.map(id=>[id,byId(id).value]));}
+            function show(message){byId("status").textContent=message;}
+            function render(){const data=values();const lines=["# Fișă de continuitate","Rezumat furnizat de utilizator. Verifică informațiile neconfirmate și continuă de la următorii pași."];for(const id of ids){lines.push("## "+labels[id]+"\n"+(data[id].trim()||"—"));}byId("preview").value=lines.join("\n\n");}
+            function apply(data){for(const id of ids){byId(id).value=data[id]||"";}render();}
+            function valid(data){return data && typeof data==="object" && ids.every(id=>typeof data[id]==="string");}
+            function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+            ids.forEach(id=>byId(id).addEventListener("input",()=>{render();show("Modificări nesalvate în ciorna locală.");}));
+            byId("save").addEventListener("click",()=>{try{localStorage.setItem(draftKey,JSON.stringify({version:1,fields:values()}));show("Ciorna a fost salvată în acest browser.");}catch(e){show("Nu am putut salva local. Exportă ciorna JSON pentru a o păstra.");}});
+            byId("clear").addEventListener("click",()=>{if(!confirm("Ștergi câmpurile și ciorna locală? Exporturile existente nu sunt șterse."))return;try{localStorage.removeItem(draftKey);}catch(e){show("Nu am putut șterge ciorna salvată.");return;}ids.forEach(id=>byId(id).value="");render();show("Câmpurile și ciorna locală au fost șterse.");});
+            byId("copy").addEventListener("click",async()=>{const out=byId("preview");try{if(!navigator.clipboard)throw new Error("Clipboard indisponibil");await navigator.clipboard.writeText(out.value);show("Fișa a fost copiată.");}catch(e){out.focus();out.select();show("Fișa este selectată. Apasă Ctrl+C pentru a o copia.");}});
+            byId("markdown").addEventListener("click",()=>{download("context-continuitate.md",byId("preview").value,"text/markdown;charset=utf-8");show("Descărcarea Markdown a fost pornită.");});
+            byId("json").addEventListener("click",()=>{download("contextbridge-ciorna.json",JSON.stringify({version:1,fields:values()},null,2),"application/json;charset=utf-8");show("Exportul JSON a fost pornit.");});
+            byId("import").addEventListener("change",async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>2000000)throw new Error("Fișier prea mare");const data=JSON.parse(await file.text());if(data.version!==1||!valid(data.fields))throw new Error("Format invalid");apply(data.fields);show("Ciorna a fost importată. Salveaz-o local dacă dorești să o păstrezi aici.");}catch(e){show("Import nereușit: alege un fișier JSON ContextBridge valid.");}event.target.value="";});
+            try{const raw=localStorage.getItem(draftKey);if(raw){const saved=JSON.parse(raw);if(saved.version===1&&valid(saved.fields)){apply(saved.fields);show("Ciorna locală a fost încărcată.");}else show("Ciorna locală nu are un format valid.");}}catch(e){show("Ciorna locală nu a putut fi citită.");}
+            render();
+            </script></body></html>
